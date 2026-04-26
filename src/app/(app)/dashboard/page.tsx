@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Users, TrendingUp, UserCheck, Trophy } from "lucide-react";
 
 export default async function DashboardPage() {
@@ -22,17 +21,14 @@ export default async function DashboardPage() {
   if (!profile) redirect("/login");
 
   const accountId = profile.account_id;
+  const firstName = profile.full_name?.split(" ")[0] ?? "Usuario";
 
   const now = new Date();
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-  const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay())).toISOString();
+  const dayOfWeek = now.getDay();
+  const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dayOfWeek).toISOString();
 
-  const [
-    { count: totalContacts },
-    { count: newThisWeek },
-    { count: contacted },
-    { count: won },
-  ] = await Promise.all([
+  const [totalResult, weekResult, contactedResult, wonResult] = await Promise.all([
     supabase.from("contacts").select("*", { count: "exact", head: true }).eq("account_id", accountId),
     supabase.from("contacts").select("*", { count: "exact", head: true }).eq("account_id", accountId).gte("created_at", startOfWeek),
     supabase.from("contacts").select("*", { count: "exact", head: true }).eq("account_id", accountId).eq("status", "contactado"),
@@ -47,10 +43,10 @@ export default async function DashboardPage() {
     .limit(5);
 
   const stats = [
-    { title: "Total Contactos", value: totalContacts ?? 0, icon: Users, color: "text-blue-600" },
-    { title: "Nuevos esta semana", value: newThisWeek ?? 0, icon: TrendingUp, color: "text-green-600" },
-    { title: "Contactados", value: contacted ?? 0, icon: UserCheck, color: "text-yellow-600" },
-    { title: "Ganados", value: won ?? 0, icon: Trophy, color: "text-purple-600" },
+    { title: "Total Contactos", value: totalResult.count ?? 0, icon: Users, color: "text-blue-600" },
+    { title: "Nuevos esta semana", value: weekResult.count ?? 0, icon: TrendingUp, color: "text-green-600" },
+    { title: "Contactados", value: contactedResult.count ?? 0, icon: UserCheck, color: "text-yellow-600" },
+    { title: "Ganados", value: wonResult.count ?? 0, icon: Trophy, color: "text-purple-600" },
   ];
 
   const statusColors: Record<string, string> = {
@@ -64,10 +60,8 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Bienvenido, {profile.full_name?.split(" ")[0] ?? "Usuario"}
-        </h1>
-        <p className="text-muted-foreground">Aquí tienes un resumen de tu actividad.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Bienvenido, {firstName}</h1>
+        <p className="text-muted-foreground">Aquí tenés un resumen de tu actividad.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -91,22 +85,17 @@ export default async function DashboardPage() {
         <CardContent>
           {!recentContacts?.length ? (
             <p className="text-sm text-muted-foreground text-center py-8">
-              Aún no tienes contactos. ¡Agrega tu primer lead!
+              Aún no tenés contactos. ¡Agregá tu primer lead en Contactos!
             </p>
           ) : (
             <div className="space-y-3">
               {recentContacts.map((contact) => (
-                <div
-                  key={contact.id}
-                  className="flex items-center justify-between rounded-lg border p-3"
-                >
+                <div key={contact.id} className="flex items-center justify-between rounded-lg border p-3">
                   <div>
                     <p className="font-medium text-sm">{contact.full_name}</p>
                     <p className="text-xs text-muted-foreground">{contact.email ?? "Sin email"}</p>
                   </div>
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusColors[contact.status]}`}
-                  >
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusColors[contact.status]}`}>
                     {contact.status}
                   </span>
                 </div>
