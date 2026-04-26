@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginFormValues } from "@/lib/validations";
 import { login } from "@/lib/auth-actions";
+import { AuthBrandPanel } from "@/components/auth-brand-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function LoginPage() {
   const [serverError, setServerError] = useState<string | null>(null);
@@ -19,9 +20,7 @@ export default function LoginPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
-  });
+  } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
 
   async function onSubmit(values: LoginFormValues) {
     setServerError(null);
@@ -34,56 +33,82 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-            <span className="text-xl font-bold text-primary-foreground">P</span>
+    <div className="min-h-screen grid lg:grid-cols-2">
+      <AuthBrandPanel />
+
+      {/* Form side */}
+      <div className="flex flex-col items-center justify-center px-8 py-12 bg-white">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-sm space-y-8"
+        >
+          {/* Mobile logo */}
+          <div className="lg:hidden flex items-center gap-2 mb-2">
+            <div className="h-8 w-8 rounded-lg bg-linear-to-br from-fuchsia-500 to-violet-600 flex items-center justify-center">
+              <span className="text-white font-bold text-sm">P</span>
+            </div>
+            <span className="font-bold text-lg">Pixel Maker CRM</span>
           </div>
-          <CardTitle className="text-2xl">Pixel Maker CRM</CardTitle>
-          <CardDescription>Ingresa a tu cuenta</CardDescription>
-        </CardHeader>
-        <CardContent>
+
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-zinc-900">Bienvenido de vuelta</h1>
+            <p className="text-zinc-500 text-sm">Ingresá a tu cuenta para continuar</p>
+          </div>
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-zinc-700 font-medium">Email</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="tu@empresa.com"
+                className="h-11"
                 {...register("email")}
               />
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
+                <p className="text-xs text-destructive">{errors.email.message}</p>
               )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-zinc-700 font-medium">Contraseña</Label>
               <Input
                 id="password"
                 type="password"
                 placeholder="••••••••"
+                className="h-11"
                 {...register("password")}
               />
               {errors.password && (
-                <p className="text-sm text-destructive">{errors.password.message}</p>
+                <p className="text-xs text-destructive">{errors.password.message}</p>
               )}
             </div>
+
             {serverError && (
-              <p className="text-sm text-destructive text-center">{serverError}</p>
+              <p className="text-sm text-destructive text-center bg-red-50 rounded-lg py-2 px-3">
+                {serverError}
+              </p>
             )}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Ingresando..." : "Ingresar"}
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full h-11 bg-linear-to-r from-fuchsia-500 to-violet-600 hover:from-fuchsia-600 hover:to-violet-700 text-white font-semibold border-0 shadow-lg shadow-fuchsia-500/25 transition-all duration-200"
+            >
+              {loading ? "Ingresando..." : "Ingresar →"}
             </Button>
           </form>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            ¿No tienes cuenta?{" "}
-            <Link href="/signup" className="text-primary hover:underline">
-              Registrate
+
+          <p className="text-center text-sm text-zinc-500">
+            ¿No tenés cuenta?{" "}
+            <Link href="/signup" className="text-fuchsia-600 font-semibold hover:text-fuchsia-700">
+              Registrate gratis
             </Link>
           </p>
-        </CardContent>
-      </Card>
+        </motion.div>
+      </div>
     </div>
   );
 }
